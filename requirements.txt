@@ -10,3 +10,4 @@ pluggy==1.7.0
 Pygments==2.21.0
 pytest==9.2.0
 Werkzeug==3.1.9
+session_manager==1.1.0

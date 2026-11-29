@@ -26,6 +26,16 @@ def create_session():
 
     return session_id
 
+def create_session_with_id(session_id):
+    """Create a session using a predetermined session ID."""
+    sessions[session_id] = {
+        "username": None,
+        "authenticated": False,
+        "created_at": time.time()
+    }
+
+    return session_id
+
 
 def get_session(session_id):
     """Look up a session and reject expired sessions."""
