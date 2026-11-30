@@ -32,6 +32,7 @@ def create_session_with_id(session_id):
     sessions[session_id] = {
         "username": None,
         "authenticated": False,
+        "ua_hash": None, 
         "created_at": time.time()
     }
 

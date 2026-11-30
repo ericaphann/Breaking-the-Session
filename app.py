@@ -13,17 +13,6 @@ from werkzeug.security import (
     check_password_hash
 )
 
-from config import (
-    SECURITY_MODE,
-    DEMO_HOST,
-    DEMO_PORT,
-    COOKIE_NAME,
-    HARDEN_COOKIES,
-    REGENERATE_ON_LOGIN,
-    BIND_USER_AGENT,
-    ALLOW_URL_SESSION_PLANTING
-)
-
 from sessions import (
     create_session,
     get_session,
@@ -33,6 +22,7 @@ from sessions import (
 )
 
 from security import user_agent_hash, binding_matches
+import config
 
 app = Flask(__name__, template_folder="Website")
 
@@ -46,11 +36,11 @@ DEMO_USERS = {
 def set_session_cookie(response, session_id):
     """Set the browser's session cookie."""
     response.set_cookie(
-        COOKIE_NAME,
+        config.COOKIE_NAME,
         session_id,
-        httponly=HARDEN_COOKIES,
-        secure=HARDEN_COOKIES,
-        samesite="Lax" if HARDEN_COOKIES else None,
+        httponly=config.HARDEN_COOKIES,
+        secure=config.HARDEN_COOKIES,
+        samesite="Lax" if config.HARDEN_COOKIES else None,
         path="/"
     )
     return response
@@ -65,13 +55,13 @@ def get_or_create_session():
     """
     planted_id = request.args.get("sid")
 
-    if ALLOW_URL_SESSION_PLANTING and planted_id:
+    if config.ALLOW_URL_SESSION_PLANTING and planted_id:
         planted_session = get_session(planted_id)
 
         if planted_session is not None:
             return planted_id
 
-    cookie_id = request.cookies.get(COOKIE_NAME)
+    cookie_id = request.cookies.get(config.COOKIE_NAME)
 
     if get_session(cookie_id) is not None:
         return cookie_id
@@ -85,7 +75,7 @@ def home():
     response = make_response(
         render_template(
             "index.html",
-            mode=SECURITY_MODE
+            mode=config.SECURITY_MODE
         )
     )
 
@@ -115,10 +105,10 @@ def login():
             )
             return set_session_cookie(response, session_id)
 
-        if REGENERATE_ON_LOGIN:                                      
+        if config.REGENERATE_ON_LOGIN:                                      
             ua_hash = (                                              
                 user_agent_hash(request.headers.get("User-Agent"))   
-                if BIND_USER_AGENT else None                         
+                if config.BIND_USER_AGENT else None                         
             )                                                       
             session_id = regenerate_session(session_id, username, ua_hash)   
         else:                                                        
@@ -139,13 +129,13 @@ def login():
 
 @app.route("/dashboard")
 def dashboard():
-    session_id = request.cookies.get(COOKIE_NAME)
+    session_id = request.cookies.get(config.COOKIE_NAME)
     session = get_session(session_id)
 
     if session is None or not session["authenticated"]:
         return "401 Unauthorized: Please log in.", 401
 
-    if BIND_USER_AGENT and not binding_matches(                      
+    if config.BIND_USER_AGENT and not binding_matches(                      
         session.get("ua_hash"), request.headers.get("User-Agent")    
     ):                                                               
         invalidate_session(session_id)                               
@@ -154,13 +144,13 @@ def dashboard():
     return render_template(
         "dashboard.html",
         username=session["username"],
-        mode=SECURITY_MODE
+        mode=config.SECURITY_MODE
     )
 
 
 @app.route("/logout", methods=["POST"])
 def logout():
-    session_id = request.cookies.get(COOKIE_NAME)
+    session_id = request.cookies.get(config.COOKIE_NAME)
     invalidate_session(session_id)
 
     response = make_response(
@@ -168,7 +158,7 @@ def logout():
     )
 
     response.delete_cookie(
-        COOKIE_NAME,
+        config.COOKIE_NAME,
         path="/"
     )
 
@@ -177,7 +167,7 @@ def logout():
 
 if __name__ == "__main__":
     app.run(
-        host=DEMO_HOST,
-        port=DEMO_PORT,
+        host=config.DEMO_HOST,
+        port=config.DEMO_PORT,
         debug=False
     )
