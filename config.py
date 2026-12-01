@@ -30,3 +30,7 @@ BIND_USER_AGENT = SECURITY_MODE == 3
 # Explicitly enable the URL planting demonstration
 # in the controlled local lab.
 ALLOW_URL_SESSION_PLANTING = True
+
+# Enable temporary session fixation demonstration routes.
+# Keep disabled unless running the local classroom demo.
+ENABLE_DEMO_ROUTES = os.environ.get("ENABLE_DEMO_ROUTES", "0") == "1"

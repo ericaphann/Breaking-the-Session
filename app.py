@@ -15,6 +15,7 @@ from werkzeug.security import (
 
 from sessions import (
     create_session,
+    create_session_with_id,
     get_session,
     authenticate_session,
     regenerate_session,
@@ -23,6 +24,7 @@ from sessions import (
 
 from security import user_agent_hash, binding_matches
 import config
+import re
 
 app = Flask(__name__, template_folder="Website")
 
@@ -163,6 +165,54 @@ def logout():
     )
 
     return response
+
+
+# This is for the demo
+@app.route("/demo/create-session/<session_id>")
+def demo_create_session(session_id):
+
+    # Only allow this route when explicitly enabled.
+    if not config.ENABLE_DEMO_ROUTES:
+        return "Demo routes are disabled.", 404
+
+    # Only allow requests from this computer.
+    if request.remote_addr not in ("127.0.0.1", "::1"):
+        return "Access denied.", 403
+
+    # Only accept simple session IDs for the demonstration.
+    if not re.fullmatch(r"[A-Za-z0-9_-]{8,64}", session_id):
+        return "Invalid session ID.", 400
+
+    # Create a session with the ID selected by the attacker.
+    create_session_with_id(session_id)
+
+    # Give the attacker a cookie containing that session ID.
+    response = make_response(
+        f"""
+        <h1>Attacker Session Created</h1>
+
+        <p>The attacker has successfully created a known session ID:</p>
+
+        <h3>{session_id}</h3>
+
+        <p>The attacker now has this session ID stored in their browser.</p>
+
+        <hr>
+
+        <h2>Victim Instructions</h2>
+
+        <p>Open the following link in the victim's browser:</p>
+
+        <a href="{request.host_url}?sid={session_id}">
+            Plant the session ID in the victim's browser
+        </a>
+
+        <p>After the victim opens the link, they will have the same
+        session ID as the attacker.</p>
+        """
+    )
+
+    return set_session_cookie(response, session_id)
 
 
 if __name__ == "__main__":
